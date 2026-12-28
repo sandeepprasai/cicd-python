@@ -1,0 +1,38 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: backend-canary-example
+  namespace: job-tracker
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: backend-canary-example
+  template:
+    metadata:
+      labels:
+        app: backend-canary-example
+    spec:
+      containers:
+        - name: backend
+          image: ghcr.io/OWNER/job-tracker-backend:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DATABASE_URL
+              value: "postgresql+psycopg://jobtracker:local-only-password@postgres:5432/jobtracker"
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+  strategy:
+    canary:
+      canaryService: backend-canary
+      stableService: backend-canary-stable
+      steps:
+        - setWeight: 10
+        - pause: {duration: 30s}
+        - setWeight: 30
+        - pause: {duration: 30s}
+        - setWeight: 60
+        - pause: {}

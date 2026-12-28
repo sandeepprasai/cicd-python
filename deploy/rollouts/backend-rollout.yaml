@@ -1,0 +1,32 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: backend
+  namespace: job-tracker
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend
+          image: ghcr.io/OWNER/job-tracker-backend:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DATABASE_URL
+              value: "postgresql+psycopg://jobtracker:local-only-password@postgres:5432/jobtracker"
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+  strategy:
+    blueGreen:
+      activeService: backend
+      previewService: backend-preview
+      autoPromotionEnabled: false
